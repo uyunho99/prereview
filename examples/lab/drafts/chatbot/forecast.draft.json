@@ -1,0 +1,41 @@
+{
+  "items": [
+    {
+      "id": "f1",
+      "line": 2,
+      "criterion": "c1",
+      "question": "자주 쓰는 것이 왜 성과로 이어지나요?",
+      "fix": "본 연구는 챗봇 사용 빈도와 학습 성과의 관계가 스스로 문제를 푼 정도에 따라 달라질 것으로 예상한다.",
+      "ref": {
+        "text": "고등학교 수학 수업 실험에서는 AI를 제한 없이 쓴 학생이 AI 없이 본 시험에서 더 낮은 점수를 받았습니다.",
+        "cite": "Bastani 외 (2025), PNAS",
+        "title": "Generative AI without guardrails can harm learning: Evidence from high school mathematics",
+        "doi": "10.1073/pnas.2422633122"
+      }
+    },
+    {
+      "id": "f2",
+      "line": 3,
+      "criterion": "c2",
+      "question": "쓰지 않는 집단은 대신 무엇을 쓰나요?",
+      "fix": "챗봇을 쓰는 집단과, 검색 엔진과 교재만 쓰는 집단을 나누어 비교한다.",
+      "ref": null
+    },
+    {
+      "id": "f3",
+      "line": 5,
+      "criterion": "c3",
+      "question": "답을 모르는 학생이 정확한지 어떻게 아나요?",
+      "fix": "학습 성과는 챗봇 없이 치르는 시험 점수로 측정하고, 답변이 정확하다고 느낀 정도는 따로 묻는다.",
+      "ref": null
+    },
+    {
+      "id": "f4",
+      "line": 6,
+      "criterion": "c4",
+      "question": "그래서 누가 무엇을 다르게 해야 하나요?",
+      "fix": "연구 결과는 교수자가 챗봇 사용을 언제 허용할지 정하는 데 근거가 된다.",
+      "ref": null
+    }
+  ]
+}

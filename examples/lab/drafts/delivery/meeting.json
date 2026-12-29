@@ -1,0 +1,21 @@
+{
+  "outcomes": {
+    "f1": {
+      "hit": true,
+      "said": "단골이 별점을 높게 준 거 아니에요?"
+    },
+    "f2": {
+      "hit": true,
+      "said": "높은 별점이 몇 점부터예요?"
+    },
+    "f3": {
+      "hit": true,
+      "said": "그걸 어떻게 다 기억해요?"
+    },
+    "f4": {
+      "hit": false,
+      "said": null
+    }
+  },
+  "missed": []
+}

@@ -1,0 +1,32 @@
+{
+  "criteria": [
+    {
+      "id": "c1",
+      "text": "변수 사이의 관계에 근거가 있는가",
+      "scope": "field",
+      "people": 3,
+      "status": "active"
+    },
+    {
+      "id": "c2",
+      "text": "비교 대상을 분명하게 정의했는가",
+      "scope": "field",
+      "people": 2,
+      "status": "active"
+    },
+    {
+      "id": "c3",
+      "text": "응답자가 실제로 답할 수 있는 문항인가",
+      "scope": "field",
+      "people": 2,
+      "status": "active"
+    },
+    {
+      "id": "c4",
+      "text": "시사점이 누구의 행동을 바꾸는가",
+      "scope": "lab",
+      "people": 2,
+      "status": "active"
+    }
+  ]
+}

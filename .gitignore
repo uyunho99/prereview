@@ -1,0 +1,6 @@
+# 실제 연구실 자료는 저장소에 올리지 않는다
+private/
+.work/
+__pycache__/
+.DS_Store
+.claude/settings.local.json

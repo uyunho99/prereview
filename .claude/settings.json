@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": ["Bash(python3 -m prereview:*)"],
+    "deny": [
+      "Read(./**/meetings/raw/**)",
+      "Read(./**/meetings/pending/**)",
+      "Read(./**/meetings/names.json)",
+      "Bash(python3 -m prereview approve:*)",
+      "Bash(python3 -m prereview mask:*)"
+    ]
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "by": "예시",
+  "at": null,
+  "items": [
+    {
+      "id": "f1",
+      "verdict": "keep",
+      "reason": "예시 데이터입니다."
+    },
+    {
+      "id": "f2",
+      "verdict": "keep",
+      "reason": "예시 데이터입니다."
+    },
+    {
+      "id": "f3",
+      "verdict": "keep",
+      "reason": "예시 데이터입니다."
+    },
+    {
+      "id": "f4",
+      "verdict": "keep",
+      "reason": "예시 데이터입니다."
+    }
+  ]
+}

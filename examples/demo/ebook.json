@@ -1,0 +1,58 @@
+{
+  "items": [
+    {
+      "id": "f1",
+      "line": 2,
+      "criterion": "c1",
+      "question": "하이라이트가 어떻게 독해력을 높이나요?",
+      "fix": "본 연구는 하이라이트를 쓰면 핵심 문장을 다시 읽는 횟수가 늘고, 그 결과 독해 점수가 높아질 것으로 예상한다.",
+      "ref": null,
+      "kind": "comment",
+      "decision": null
+    },
+    {
+      "id": "f2",
+      "line": 3,
+      "criterion": "c2",
+      "question": "쓰지 않는 집단은 밑줄도 못 긋나요?",
+      "fix": "하이라이트를 쓰는 집단과, 표시 기능을 모두 끈 집단을 비교한다.",
+      "ref": null,
+      "kind": "comment",
+      "decision": null
+    },
+    {
+      "id": "f3",
+      "line": 4,
+      "criterion": "c3",
+      "question": "얼마나 이해했는지 스스로 알 수 있나요?",
+      "fix": "참가자의 이해도는 글을 읽은 뒤 푸는 독해 문제의 점수로 잰다.",
+      "ref": null,
+      "kind": "comment",
+      "decision": null
+    }
+  ],
+  "meeting": {
+    "outcomes": {
+      "f1": {
+        "hit": true,
+        "said": "기능을 쓴다고 왜 독해력이 올라가요?"
+      },
+      "f2": {
+        "hit": false,
+        "said": null
+      },
+      "f3": {
+        "hit": true,
+        "said": "이해했는지를 본인이 어떻게 알아요?"
+      }
+    },
+    "missed": [
+      {
+        "id": "m1",
+        "text": "글의 난이도는 어떻게 맞췄어요?",
+        "criterion": "실험 조건 사이의 차이를 통제했는가",
+        "added": false
+      }
+    ]
+  }
+}

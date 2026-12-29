@@ -1,0 +1,22 @@
+{
+  "checked_at": "2026-12-30T06:50",
+  "numbers": [
+    {
+      "id": "n1",
+      "name": "응답자 수",
+      "value": 124,
+      "status": "mismatch",
+      "line": 4,
+      "draft": "128",
+      "fix": "설문에는 대학원생 124명이 응답했다."
+    }
+  ],
+  "refs": [
+    {
+      "doi": "10.1073/pnas.2422633122",
+      "status": "verified",
+      "found_title": "Generative AI without guardrails can harm learning: Evidence from high school mathematics",
+      "item": "f1"
+    }
+  ]
+}
