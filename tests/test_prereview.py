@@ -8,7 +8,7 @@ import threading
 import unittest
 from pathlib import Path
 
-from prereview import checks, critique, mask, server
+from prereview import checks, critique, mask, server, trial
 from prereview.__main__ import main
 from prereview.store import ROOT, Problem, Workspace, write_json
 
@@ -154,6 +154,83 @@ class Checks(Base):
             c = self.ws.load("chatbot", "critique")
             self.ws.save("chatbot", "critique", {"items": c["items"][:1]})
             critique.run(self.ws, "chatbot", ["f1"])
+
+
+class Trial(Base):
+    CRIT = [{"id": "f1", "line": 2, "criterion": "c1", "question": "왜 이어지나요?", "fix": "x", "ref": None},
+            {"id": "f2", "line": 3, "criterion": "c2", "question": "비교 대상은요?", "fix": "x", "ref": None}]
+    BASE = [{"id": "f1", "line": 2, "question": "근거가 있나요?", "fix": "x", "ref": None},
+            {"id": "f2", "line": 2, "question": "이유가 뭔가요?", "fix": "x", "ref": None},
+            {"id": "f3", "line": 6, "question": "시사점은요?", "fix": "x", "ref": None}]
+
+    def make(self):
+        self.seen = []
+
+        def ask(text, model):
+            self.seen.append(text)
+            return json.dumps({"items": self.BASE if "기준선 예보" in text else self.CRIT}, ensure_ascii=False), [model]
+        judge = lambda ws, d, items: [{"id": "f1", "verdict": "revise", "reason": "r"}, {"id": "f2", "verdict": "drop", "reason": "r"}]
+        return trial.make(self.ws, "chatbot", ask=ask, judge=judge, seed=1)
+
+    def judge(self, no, pick):
+        d = self.ws.folder("chatbot") / "trial"
+        write_json(d / "received.json", {"items": [{"id": "g1", "text": "근거를 물음"}, {"id": "g2", "text": "표본을 물음"}]})
+        trial.save_judgement(self.ws, "chatbot", no, {x: pick(k) for x, k in trial.load(self.ws, "chatbot", "key").items()})
+
+    def test_only_criteria_differ_between_prompts(self):
+        self.make()
+        withc, without = self.seen
+        for c in self.ws.criteria():
+            self.assertIn(c["text"], withc)
+            self.assertNotIn(c["text"], without)
+        self.assertNotIn("기준집", without)
+        role = lambda n: [l for l in (trial.ROLES / n).read_text(encoding="utf-8").splitlines() if l.startswith("- ")]
+        self.assertEqual(role("forecaster.md")[1:], role("baseline.md")[1:])
+
+    def test_sheet_hides_source_and_cannot_be_redrawn(self):
+        self.assertEqual(self.make(), {"criteria": 2, "final": 1, "baseline": 3})
+        for x in trial.load(self.ws, "chatbot", "sheet")["items"]:
+            self.assertEqual(set(x), {"id", "line", "sentence", "question"})
+        with self.assertRaisesRegex(Problem, "덮어쓰지"):
+            self.make()
+
+    def test_needs_approval(self):
+        with self.assertRaisesRegex(Problem, "승인하지 않은"):
+            trial.make(self.ws, "ebook", ask=None)
+
+    def test_score_counts_repeated_hits_once_for_recall(self):
+        self.make()
+        self.judge(1, lambda k: "g1" if (k["arm"], k["id"]) in (("criteria", "f1"), ("baseline", "f1"), ("baseline", "f2")) else None)
+        r = trial.score(self.ws, ["chatbot"])
+        self.assertEqual((r["criteria"]["precision"], r["criteria"]["recall"]), (0.5, 0.5))
+        self.assertEqual((r["final"]["precision"], r["final"]["recall"]), (1.0, 0.5))
+        self.assertEqual((r["baseline"]["precision"], r["baseline"]["recall"]), (0.667, 0.5))
+        self.assertIn("67% (2/3)", trial.table(r))
+
+    def test_two_rounds_show_disagreement(self):
+        self.make()
+        self.judge(1, lambda k: None)
+        self.judge(2, lambda k: "g2" if k == {"arm": "baseline", "id": "f3"} else None)
+        self.assertEqual([(x["question"], x["second"]) for x in trial.disagreements(self.ws, "chatbot")], [("시사점은요?", "g2")])
+
+    def test_judgement_must_be_complete(self):
+        self.make()
+        self.judge(1, lambda k: None)
+        for bad in ({"x1": None}, {f"x{i}": "g9" for i in range(1, 6)}):
+            with self.assertRaises(Problem):
+                trial.save_judgement(self.ws, "chatbot", 1, bad)
+
+    def test_human_answers_are_checked(self):
+        self.make()
+        self.judge(1, lambda k: None)
+        answers = iter(["9", "a", "1", "0", "0", "2", "0"])
+        trial.ask_human(self.ws, "chatbot", 2, lambda _: next(answers), lambda _: None)
+        self.assertEqual(list(trial.load(self.ws, "chatbot", "judge-2")["matches"].values()), ["g1", None, None, "g2", None])
+
+    def test_broken_forecast_is_refused(self):
+        for bad in ("없음", '{"items":[{"id":"f1","line":99,"question":"?"}]}', '{"items":[{"id":"f1","line":2,"criterion":"c9","question":"?"}]}'):
+            with self.assertRaises(Problem):
+                trial.parse(bad, self.ws.sentences("chatbot"), {"c1"})
 
 
 class Mask(Base):

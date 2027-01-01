@@ -10,8 +10,10 @@
 - 미팅 기록은 `meetings/masked/`만 읽는다. `raw/`, `pending/`, `names.json`은 열지 않는다.
 - 숫자와 인용은 눈으로 판정하지 않고 `check` 결과를 따른다.
 - 기준집, 고칠 문장, 채점은 사람이 확정한다.
+- 성능을 잴 때 `trial/key.json`과 `trial/forecasts.json`은 열지 않고, `trial judge`를 대신 실행하지 않는다.
 
 ## 스킬
 - `/prereview <초안>`: 승인된 초안을 점검한다
 - `/build-criteria <기록>`: 가린 미팅 기록에서 기준 후보를 뽑는다
 - `/score-meeting <초안> <기록> <가린 이름>`: 미팅 기록과 예보를 견준다
+- `/measure-forecast <초안> <기록> <가린 이름>`: 끝난 미팅으로 예보 성능을 잰다

@@ -4,7 +4,7 @@ import json
 import shutil
 import sys
 
-from . import checks, critique, mask, server
+from . import checks, critique, mask, server, trial
 from .store import ROOT, Problem, Workspace, read_json
 
 
@@ -45,6 +45,18 @@ def main(argv=None):
     p = sub.add_parser("mask", help="미팅 기록에서 이름과 연구 주제를 가린다")
     p.add_argument("file")
     p.add_argument("--confirm", action="store_true", help="가린 결과를 직접 읽고 확인했을 때만 붙인다")
+    p = sub.add_parser("trial", help="기준집을 쓴 예보와 쓰지 않은 예보의 성능을 견준다")
+    t = p.add_subparsers(dest="act", required=True)
+    q = t.add_parser("make", help="두 예보와 가린 판정지를 만든다")
+    q.add_argument("draft")
+    q.add_argument("--model", default=trial.MODEL)
+    q = t.add_parser("judge", help="출처를 가린 예보를 사람이 판정한다")
+    q.add_argument("draft")
+    q.add_argument("--round", type=int, choices=(1, 2), default=1, help="두 번째 판정은 2")
+    q = t.add_parser("score", help="적중률과 포착률을 계산한다")
+    q.add_argument("drafts", nargs="+")
+    q.add_argument("--round", type=int, choices=(1, 2), default=1)
+    t.add_parser("diff", help="두 판정이 갈린 예보를 보여 준다").add_argument("draft")
     a = ap.parse_args(argv)
 
     if a.cmd == "search":
@@ -95,6 +107,17 @@ def main(argv=None):
         print(f"예보 {total}개 중 {n}개를 남겼습니다.")
     elif a.cmd == "score":
         print(json.dumps(checks.score(ws, a.draft), ensure_ascii=False))
+    elif a.cmd == "trial" and a.act == "make":
+        n = trial.make(ws, a.draft, a.model)
+        print("\n".join(f"{name}: {n[arm]}개" for arm, name in trial.ARMS) + "\n판정이 끝날 때까지 key.json과 forecasts.json을 열지 마세요.")
+    elif a.cmd == "trial" and a.act == "judge":
+        trial.ask_human(ws, a.draft, a.round)
+        print("판정을 저장했습니다.")
+    elif a.cmd == "trial" and a.act == "score":
+        print(trial.table(trial.score(ws, a.drafts, a.round)))
+    elif a.cmd == "trial" and a.act == "diff":
+        rows = trial.disagreements(ws, a.draft)
+        print("\n".join(f"{x['id']} {x['question']}: {x['first'] or '없음'} / {x['second'] or '없음'}" for x in rows) or "두 판정이 모두 같습니다.")
     elif a.cmd == "mask":
         path, count, extra = mask.mask_file(ws, a.file, a.confirm)
         if a.confirm:
