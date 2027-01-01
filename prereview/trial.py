@@ -93,26 +93,45 @@ def make(ws, draft_id, model=MODEL, ask=ask_claude, judge=critique.judge, seed=N
 
 
 def received(ws, draft_id):
-    items = load(ws, draft_id, "received")["items"]
-    if not items or len({x["id"] for x in items}) != len(items) or not all(x.get("text") for x in items):
+    """실제로 받은 지적. 지적이 하나도 없던 미팅도 빼지 않도록 빈 목록을 받는다."""
+    items = load(ws, draft_id, "received").get("items")
+    if not isinstance(items, list) or len({x.get("id") for x in items}) != len(items) or not all(x.get("id") and x.get("text") for x in items):
         raise Problem("trial/received.json에 실제로 받은 지적을 겹치지 않는 id와 함께 적어 주세요.")
     return items
 
 
-def save_judgement(ws, draft_id, no, matches):
-    """matches: 판정지의 예보마다 뜻이 같은 실제 지적의 id, 없으면 None."""
-    known = {x["id"] for x in received(ws, draft_id)}
-    if set(matches) != {x["id"] for x in load(ws, draft_id, "sheet")["items"]} or any(v is not None and v not in known for v in matches.values()):
+def save_judgement(ws, draft_id, no, matches, done=True):
+    """matches: 판정지의 예보마다 뜻이 같은 실제 지적의 id, 없으면 None. 판정할 때 본 지적 목록도 함께 남긴다."""
+    got = received(ws, draft_id)
+    known, ids = {x["id"] for x in got}, {x["id"] for x in load(ws, draft_id, "sheet")["items"]}
+    if set(matches) - ids or (done and set(matches) != ids) or any(v is not None and v not in known for v in matches.values()):
         raise Problem("모든 예보에 판정이 있어야 하고, 받은 지적의 id만 쓸 수 있습니다.")
-    write_json(folder(ws, draft_id) / f"judge-{no}.json", {"at": now(), "matches": matches})
+    write_json(folder(ws, draft_id) / f"judge-{no}.json", {"at": now(), "done": done, "received": got, "matches": matches})
+
+
+def judgement(ws, draft_id, no):
+    """끝난 판정만 쓴다. 판정한 뒤 받은 지적을 고쳤으면 계산이 어긋나므로 멈춘다."""
+    j = load(ws, draft_id, f"judge-{no}")
+    if not j["done"]:
+        raise Problem(f"{draft_id}: 판정이 끝나지 않았습니다. `trial judge`로 이어서 판정하세요.")
+    if j["received"] != received(ws, draft_id):
+        raise Problem(f"{draft_id}: 판정한 뒤 받은 지적이 바뀌었습니다. `trial judge`로 다시 판정하세요.")
+    return j["matches"]
 
 
 def ask_human(ws, draft_id, no, read=input, show=print):
-    got = received(ws, draft_id)
-    show("실제로 받은 지적\n" + "\n".join(f"  {i}. {g['text']}" for i, g in enumerate(got, 1)))
+    """하나 답할 때마다 저장한다. 중간에 멈추면 이어서 하고, 끝난 판정은 덮어쓰지 않는다."""
+    got, items = received(ws, draft_id), load(ws, draft_id, "sheet")["items"]
+    old = read_json(folder(ws, draft_id) / f"judge-{no}.json")
+    same = bool(old) and old["received"] == got
+    if same and old["done"]:
+        raise Problem("이미 끝난 판정입니다. 다시 판정하려면 --round 2를 쓰세요.")
+    matches = dict(old["matches"]) if same else {}
+    show("실제로 받은 지적\n" + ("\n".join(f"  {i}. {g['text']}" for i, g in enumerate(got, 1)) or "  없음"))
     show("\n예보와 뜻이 같은 지적의 번호를 적으세요. 없거나 애매하면 0입니다. 어느 방식의 예보인지는 가렸습니다.")
-    matches, items = {}, load(ws, draft_id, "sheet")["items"]
     for i, x in enumerate(items, 1):
+        if x["id"] in matches:
+            continue
         show(f"\n[{i}/{len(items)}] 문장: {x['sentence']}\n  예보: {x['question']}")
         while True:
             a = read("  번호: ").strip()
@@ -120,6 +139,7 @@ def ask_human(ws, draft_id, no, read=input, show=print):
                 break
             show(f"  0부터 {len(got)}까지의 번호를 적어 주세요.")
         matches[x["id"]] = got[int(a) - 1]["id"] if int(a) else None
+        save_judgement(ws, draft_id, no, matches, done=False)
     save_judgement(ws, draft_id, no, matches)
 
 
@@ -131,9 +151,9 @@ def rates(n, hits, got, found):
 def score(ws, draft_ids, no=1):
     """적중률은 예보를, 포착률은 받은 지적을 센다. 예보 둘이 같은 지적을 맞히면 포착은 하나다."""
     total = {arm: [0, 0, 0, 0] for arm, _ in ARMS}
-    for d in draft_ids:
+    for d in dict.fromkeys(draft_ids):   # 같은 미팅을 두 번 세지 않는다
         key, made, got = load(ws, d, "key"), load(ws, d, "forecasts"), received(ws, d)
-        matches = load(ws, d, f"judge-{no}")["matches"]
+        matches = judgement(ws, d, no)
         for arm, _ in ARMS:
             source = "baseline" if arm == "baseline" else "criteria"
             mine = [matches[x] for x, k in key.items() if k["arm"] == source and (arm != "final" or k["id"] in made["final"])]
@@ -144,7 +164,7 @@ def score(ws, draft_ids, no=1):
 
 def disagreements(ws, draft_id):
     """같은 판정지를 두 번 판정했을 때 갈린 예보."""
-    a, b = (load(ws, draft_id, f"judge-{n}")["matches"] for n in (1, 2))
+    a, b = (judgement(ws, draft_id, n) for n in (1, 2))
     return [dict(x, first=a[x["id"]], second=b[x["id"]]) for x in load(ws, draft_id, "sheet")["items"] if a[x["id"]] != b[x["id"]]]
 
 
@@ -152,4 +172,5 @@ def table(result):
     pct = lambda v, a, b: "-" if v is None else f"{v:.0%} ({a}/{b})"
     return "\n".join(["| 방식 | 적중률 | 포착률 |", "|---|---|---|"] + [
         f"| {name} | {pct(r['precision'], r['hits'], r['forecasts'])} | {pct(r['recall'], r['found'], r['received'])} |"
-        for arm, name in ARMS for r in [result[arm]]])
+        for arm, name in ARMS for r in [result[arm]]] + [
+        "", "기준집의 효과는 「반박 전」과 「기준집 없이」를 견줍니다. 「반박 후」에는 반박 단계의 효과도 섞여 있습니다."])

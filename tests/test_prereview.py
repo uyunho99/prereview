@@ -227,6 +227,44 @@ class Trial(Base):
         trial.ask_human(self.ws, "chatbot", 2, lambda _: next(answers), lambda _: None)
         self.assertEqual(list(trial.load(self.ws, "chatbot", "judge-2")["matches"].values()), ["g1", None, None, "g2", None])
 
+    def test_meeting_without_comments_still_counts(self):
+        self.make()
+        write_json(self.ws.folder("chatbot") / "trial" / "received.json", {"items": []})
+        trial.ask_human(self.ws, "chatbot", 1, lambda _: "0", lambda _: None)
+        r = trial.score(self.ws, ["chatbot"])
+        self.assertEqual((r["baseline"]["precision"], r["baseline"]["recall"]), (0.0, None))
+
+    def test_changed_comments_need_new_judgement(self):
+        self.make()
+        self.judge(1, lambda k: "g1")
+        once = trial.score(self.ws, ["chatbot"])
+        self.assertEqual(trial.score(self.ws, ["chatbot", "chatbot"]), once)
+        write_json(self.ws.folder("chatbot") / "trial" / "received.json", {"items": [{"id": "g2", "text": "표본을 물음"}]})
+        with self.assertRaisesRegex(Problem, "바뀌었습니다"):
+            trial.score(self.ws, ["chatbot"])
+        trial.ask_human(self.ws, "chatbot", 1, lambda _: "1", lambda _: None)
+        self.assertEqual(trial.score(self.ws, ["chatbot"])["baseline"]["recall"], 1.0)
+
+    def test_judging_resumes_and_is_not_overwritten(self):
+        self.make()
+        write_json(self.ws.folder("chatbot") / "trial" / "received.json", {"items": [{"id": "g1", "text": "근거를 물음"}]})
+
+        def stop(answers):
+            it = iter(answers)
+            def read(_):
+                try:
+                    return next(it)
+                except StopIteration:
+                    raise KeyboardInterrupt
+            return read
+        with self.assertRaises(KeyboardInterrupt):
+            trial.ask_human(self.ws, "chatbot", 1, stop(["1", "0"]), lambda _: None)
+        with self.assertRaisesRegex(Problem, "끝나지"):
+            trial.score(self.ws, ["chatbot"])
+        trial.ask_human(self.ws, "chatbot", 1, stop(["0", "0", "0"]), lambda _: None)
+        with self.assertRaisesRegex(Problem, "이미 끝난"):
+            trial.ask_human(self.ws, "chatbot", 1, stop([]), lambda _: None)
+
     def test_broken_forecast_is_refused(self):
         for bad in ("없음", '{"items":[{"id":"f1","line":99,"question":"?"}]}', '{"items":[{"id":"f1","line":2,"criterion":"c9","question":"?"}]}'):
             with self.assertRaises(Problem):
