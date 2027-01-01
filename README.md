@@ -41,6 +41,18 @@ python3 -m prereview demo
 4. 저장소 폴더에서 Claude Code를 열고 `/prereview my-paper`를 입력합니다. 폴더를 처음 열면 Claude Code가 이 폴더를 신뢰할지 묻습니다. 진행 상황과 결과가 화면에 나타납니다.
 5. 미팅이 끝나면 기록에서 이름과 연구 주제를 가린 뒤 `/score-meeting`으로 채점합니다. 방법은 [미팅 기록 다루기](docs/architecture.md#5-미팅-기록-다루기)에 있습니다.
 
+## 예보 성능 재기
+
+이미 끝난 미팅의 기록이 있으면, 기준집을 쓴 예보와 쓰지 않은 예보 가운데 어느 쪽이 실제 지적에 가까운지 잴 수 있습니다. Claude Code와 Codex CLI가 모두 필요합니다. Claude Code에서 `/measure-forecast`를 입력하거나 직접 실행합니다.
+
+```bash
+python3 -m prereview trial make my-paper     # 두 예보와 출처를 가린 판정지를 만듭니다
+python3 -m prereview trial judge my-paper    # 실제로 받은 지적과 뜻이 같은지 직접 판정합니다
+python3 -m prereview trial score my-paper    # 적중률과 포착률을 계산합니다
+```
+
+판정하기 전에 실제로 받은 지적을 `trial/received.json`에 적어야 합니다. 형식은 [파일 형식](docs/data-contract.md)에 있습니다.
+
 ## 구조
 
 | 위치 | 하는 일 |

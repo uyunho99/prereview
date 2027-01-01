@@ -5,7 +5,10 @@
       "Read(./**/meetings/raw/**)",
       "Read(./**/meetings/pending/**)",
       "Read(./**/meetings/names.json)",
+      "Read(./**/trial/key.json)",
+      "Read(./**/trial/forecasts.json)",
       "Bash(python3 -m prereview approve:*)",
+      "Bash(python3 -m prereview trial judge:*)",
       "Bash(python3 -m prereview mask:*)"
     ]
   }
