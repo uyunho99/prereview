@@ -307,6 +307,17 @@ class Mask(Base):
         self.assertNotIn("수아", read())
         self.assertIn("챗봇 연구", read())
 
+    def test_topics_get_their_own_label(self):
+        base = self.ws.path / "meetings"
+        write_json(base / "names.json", {"도현": "사람 1"})
+        (base / "raw" / "c.txt").write_text("도현은 중고 거래 앱, 민아는 배달 앱을 연구해요.", encoding="utf-8")
+        mask.add_topics(self.ws, ["중고 거래 앱"])
+        mask.add_topics(self.ws, ["중고 거래 앱", "배달 앱"])
+        mask.add_names(self.ws, "c.txt", ["민아"])
+        mask.mask_file(self.ws, "c.txt")
+        self.assertEqual((base / "pending" / "c.txt").read_text(encoding="utf-8"),
+                         "사람 1은 [연구 주제 1], 사람 2는 [연구 주제 2]을 연구해요.")
+
     def test_masked_only_after_confirmation(self):
         base = self.ws.path / "meetings"
         (base / "names.json").unlink()

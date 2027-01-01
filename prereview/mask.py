@@ -55,6 +55,19 @@ def add_names(ws, name, extra=()):
     return {k: v for k, v in names.items() if k not in old}
 
 
+def add_topics(ws, topics):
+    """다른 사람의 미공개 연구 주제를 이름과 나눠 「[연구 주제 1]」로 표시한다."""
+    path = ws.path / "meetings" / "names.json"
+    names = read_json(path, {})
+    used = [int(m.group(1)) for v in names.values() for m in [re.match(r"^\[연구 주제 (\d+)\]$", v)] if m]
+    new = {}
+    for t in topics:
+        if t.strip() and t not in names and t not in new:
+            new[t] = f"[연구 주제 {max(used or [0]) + len(new) + 1}]"
+    write_json(path, {**names, **new})
+    return new
+
+
 def raw_text(ws, name):
     if not re.match(r"^[\w가-힣-]+\.txt$", name):
         raise Problem("파일 이름은 raw 폴더 안의 .txt 이름만 쓸 수 있습니다.")
