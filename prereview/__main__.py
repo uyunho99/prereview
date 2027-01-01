@@ -44,6 +44,8 @@ def main(argv=None):
     p.add_argument("query")
     p = sub.add_parser("mask", help="미팅 기록에서 이름과 연구 주제를 가린다")
     p.add_argument("file")
+    p.add_argument("--find", action="store_true", help="호칭이 붙은 이름을 찾아 가릴 목록에 넣고 가린다")
+    p.add_argument("--add", nargs="+", default=[], metavar="이름", help="빠진 이름을 가릴 목록에 더하고 다시 가린다")
     p.add_argument("--confirm", action="store_true", help="가린 결과를 직접 읽고 확인했을 때만 붙인다")
     p = sub.add_parser("trial", help="기준집을 쓴 예보와 쓰지 않은 예보의 성능을 견준다")
     t = p.add_subparsers(dest="act", required=True)
@@ -119,12 +121,15 @@ def main(argv=None):
         rows = trial.disagreements(ws, a.draft)
         print("\n".join(f"{x['id']} {x['question']}: {x['first'] or '없음'} / {x['second'] or '없음'}" for x in rows) or "두 판정이 모두 같습니다.")
     elif a.cmd == "mask":
+        if a.find or a.add:
+            for k, v in mask.add_names(ws, a.file, a.add).items():
+                print(f"가릴 이름: {k} → {v}")
         path, count, extra = mask.mask_file(ws, a.file, a.confirm)
         if a.confirm:
             print(f"확인한 기록으로 옮겼습니다: {path}")
         else:
             print("\n".join(f"{k}: {n}곳" for k, n in count.items()) or "바꾼 이름이 없습니다.")
-            print(f"이메일·전화번호: {extra}곳\n{path}\n직접 읽고 빠진 이름이 없으면 --confirm을 붙여 다시 실행하세요.")
+            print(f"이메일·전화번호: {extra}곳\n{path}\n직접 읽고, 빠진 이름이 있으면 --add 이름, 없으면 --confirm을 붙여 다시 실행하세요.")
     return 0
 
 

@@ -244,6 +244,31 @@ class Mask(Base):
             self.assertEqual(mask.mask_text(f"번호 {n} 끝", {})[0], "번호 [전화번호] 끝", n)
         self.assertEqual(mask.mask_text("응답자 1024명, 2026-12-30", {})[2], 0)
 
+    def test_names_are_found_by_title_and_speaker(self):
+        text = "박도현: 은지님 연구는요?\n교수님, 최은지 박사님이 말한 거요.\nMina Kim 00:12\n도현 씨 가설은 고객님 설문이죠. 연구 결과: 좋음"
+        self.assertEqual(set(mask.find_names(text)), {"박도현", "은지", "최은지", "Mina Kim", "도현"})
+
+    def test_full_and_given_names_share_a_label(self):
+        n = mask.label_names(["은지", "박도현", "최은지"], {"민아": "사람 1"})
+        self.assertEqual(n["은지"], n["최은지"])
+        self.assertEqual(n["도현"], n["박도현"])
+        self.assertEqual(len(set(n.values())), 3)
+        self.assertEqual(n["민아"], "사람 1")
+
+    def test_find_then_add_missing_name(self):
+        base = self.ws.path / "meetings"
+        (base / "names.json").unlink()
+        (base / "raw" / "b.txt").write_text("박도현 님 가설에 근거가 있나요? 도현이랑 수아가 챗봇 연구를 했어요.", encoding="utf-8")
+        mask.add_names(self.ws, "b.txt")
+        mask.mask_file(self.ws, "b.txt")
+        read = lambda: (base / "pending" / "b.txt").read_text(encoding="utf-8")
+        self.assertNotIn("도현", read())
+        self.assertIn("수아", read())      # 호칭이 없으면 놓친다. 그래서 사람이 확인한다
+        mask.add_names(self.ws, "b.txt", ["수아"])
+        mask.mask_file(self.ws, "b.txt")
+        self.assertNotIn("수아", read())
+        self.assertIn("챗봇 연구", read())
+
     def test_masked_only_after_confirmation(self):
         base = self.ws.path / "meetings"
         (base / "names.json").unlink()
